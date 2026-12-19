@@ -1,1 +1,9 @@
-*.cpython
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+web/dist/
+web/dist-single/
+.DS_Store

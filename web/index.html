@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Boids, in the browser</title>
+    <meta name="description" content="A flock of up to 5,000 boids in the browser. Tune separation, alignment and cohesion live, drop predators and rocks, and watch it reorganise." />
+    <meta name="theme-color" content="#12141b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2232%22%20height%3D%2232%22%3E%20%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%2312141b%22/%3E%20%3Cg%20fill%3D%22%238b95f0%22%3E%20%3Ccircle%20cx%3D%2216%22%20cy%3D%228.5%22%20r%3D%222.1%22/%3E%20%3Ccircle%20cx%3D%228.5%22%20cy%3D%2221%22%20r%3D%222.1%22/%3E%20%3Ccircle%20cx%3D%2223.5%22%20cy%3D%2221%22%20r%3D%222.1%22/%3E%20%3C/g%3E%20%3Cg%20stroke%3D%22%238b95f0%22%20stroke-width%3D%221.1%22%20opacity%3D%220.45%22%20fill%3D%22none%22%3E%20%3Cpath%20d%3D%22M16%208.5%20L8.5%2021%20L23.5%2021%22/%3E%20%3C/g%3E%20%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" />
+    <script>
+      // Apply a saved theme before first paint.
+      try {
+        const t = localStorage.getItem('boids-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#panel">Skip to controls</a>
+    <div class="app">
+      <main class="stage" id="stage">
+        <canvas id="sky" role="img" aria-label="A flock of boids"></canvas>
+
+        <header class="hud">
+          <a class="brand" href="https://github.com/guilyx/boids" aria-label="guilyx/boids on GitHub">
+            <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+              <g fill="currentColor"><circle cx="16" cy="8.5" r="2.1" /><circle cx="8.5" cy="21" r="2.1" /><circle cx="23.5" cy="21" r="2.1" /></g>
+              <path d="M16 8.5 L8.5 21 L23.5 21" stroke="currentColor" stroke-width="1.1" opacity="0.45" fill="none" />
+            </svg>
+            <span>boids</span>
+          </a>
+          <dl class="stats" aria-live="off">
+            <div><dt>fps</dt><dd id="fps" class="num">–</dd></div>
+            <div><dt>boids</dt><dd id="nboids" class="num">–</dd></div>
+            <div><dt>order</dt><dd id="order" class="num" title="Polarisation: 1 when every boid heads the same way">–</dd></div>
+          </dl>
+          <button class="icon-btn" id="theme" type="button" aria-label="Switch to light theme" title="Theme (T)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M12 7a5 5 0 0 0 0 10z" fill="currentColor" /></svg>
+          </button>
+        </header>
+
+        <div class="toolbar" role="toolbar" aria-label="Simulation">
+          <button class="btn" id="play" type="button" aria-pressed="true" title="Play / pause (Space)">
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="3.2" height="12" rx="1" /><rect x="13.8" y="6" width="3.2" height="12" rx="1" /></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+            <span class="label">Pause</span>
+          </button>
+          <button class="btn" id="step" type="button" title="Step one frame (.)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9-6.5z" /><rect x="16" y="6" width="2.6" height="12" rx="1" /></svg>
+            <span class="label">Step</span>
+          </button>
+          <button class="btn" id="reset" type="button" title="Scatter the flock (R)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.05-4.95" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path d="M5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="label">Scatter</span>
+          </button>
+          <span class="sep" aria-hidden="true"></span>
+          <div class="seg" role="radiogroup" aria-label="Pointer tool" id="tools">
+            <button type="button" role="radio" data-tool="attract" aria-checked="true" title="Attract while held (1)">Attract</button>
+            <button type="button" role="radio" data-tool="repel" aria-checked="false" title="Repel while held (2)">Repel</button>
+            <button type="button" role="radio" data-tool="predator" aria-checked="false" title="Tap to add or remove a predator (3)">Predator</button>
+            <button type="button" role="radio" data-tool="obstacle" aria-checked="false" title="Tap to add or remove a rock (4)">Rock</button>
+          </div>
+          <p class="notice" id="notice" hidden></p>
+        </div>
+      </main>
+
+      <aside class="panel" id="panel" aria-label="Controls" tabindex="-1">
+        <section>
+          <h2 class="key">presets</h2>
+          <div class="presets" id="presets"></div>
+        </section>
+
+        <section>
+          <h2 class="key">the three rules</h2>
+          <p class="lede">Each boid only sees neighbours within its radius, and steers by three local rules. Nothing tells the flock where to go.</p>
+          <div class="rule">
+            <svg class="diagram" viewBox="0 0 72 48" aria-hidden="true">
+              <circle class="reach" cx="36" cy="24" r="17" />
+              <path class="boid me" d="M41 24 L33 20.5 L35 24 L33 27.5 Z" />
+              <path class="boid" d="M30 15 L24 13 L26 16 L23.5 18.5 Z" />
+              <path class="boid" d="M30 32 L24 30 L26 33 L23.5 35.5 Z" />
+              <path class="push" d="M28.5 17 L22 11 M28.5 31 L22 37" />
+              <path class="push" d="M44 24 L52 24 M49 21 L52 24 L49 27" />
+            </svg>
+            <div class="rule-body">
+              <h3>Separation</h3>
+              <p>Move away from neighbours that are too close.</p>
+              <div class="slot" data-slider="separation"></div>
+            </div>
+          </div>
+          <div class="rule">
+            <svg class="diagram" viewBox="0 0 72 48" aria-hidden="true">
+              <circle class="reach" cx="36" cy="24" r="20" />
+              <path class="boid" d="M30 12 L22 9.5 L24.5 13 L22 16 Z" />
+              <path class="boid" d="M52 30 L44 26 L46.5 30 L44 33.5 Z" transform="rotate(-18 48 30)" />
+              <path class="boid" d="M28 36 L20 33 L22.5 36.5 L20 39.5 Z" transform="rotate(10 24 36)" />
+              <path class="boid me" d="M42 22 L34 18.5 L36 22 L34 25.5 Z" transform="rotate(-38 38 22)" />
+              <path class="push" d="M41 19.5 L50 15.5 M46.4 14 L50 15.5 L48.6 19" />
+            </svg>
+            <div class="rule-body">
+              <h3>Alignment</h3>
+              <p>Turn toward the average heading of neighbours.</p>
+              <div class="slot" data-slider="alignment"></div>
+            </div>
+          </div>
+          <div class="rule">
+            <svg class="diagram" viewBox="0 0 72 48" aria-hidden="true">
+              <circle class="reach" cx="30" cy="26" r="20" />
+              <path class="boid" d="M45 12 L38 9 L40 12 L38 15 Z" />
+              <path class="boid" d="M50 24 L43 21 L45 24 L43 27 Z" />
+              <path class="boid" d="M44 36 L37 33 L39 36 L37 39 Z" />
+              <path class="centre" d="M42 21 L46 25 M46 21 L42 25" />
+              <path class="boid me" d="M24 30 L16 26.5 L18 30 L16 33.5 Z" />
+              <path class="push" d="M26 28 L38 24 M34.6 22.4 L38 24 L35.6 27" />
+            </svg>
+            <div class="rule-body">
+              <h3>Cohesion</h3>
+              <p>Steer toward the centre of neighbours.</p>
+              <div class="slot" data-slider="cohesion"></div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="key">flock</h2>
+          <div class="sliders" id="flock-sliders"></div>
+        </section>
+
+        <section>
+          <h2 class="key">world</h2>
+          <div class="row">
+            <span class="row-label" id="edges-label">Edges</span>
+            <div class="seg small" role="radiogroup" aria-labelledby="edges-label" id="edges">
+              <button type="button" role="radio" data-edges="wrap" aria-checked="true">Wrap</button>
+              <button type="button" role="radio" data-edges="bounce" aria-checked="false">Walls</button>
+            </div>
+          </div>
+          <label class="row switch">
+            <span class="row-label">Trails</span>
+            <input type="checkbox" id="trails" />
+            <span class="track" aria-hidden="true"></span>
+          </label>
+          <div class="row actions">
+            <button class="btn ghost" id="add-predator" type="button">Add predator</button>
+            <button class="btn ghost" id="add-rock" type="button">Add rock</button>
+            <button class="btn ghost" id="clear" type="button">Clear</button>
+          </div>
+          <p class="hint" id="world-count"></p>
+        </section>
+
+        <section class="keys-section">
+          <h2 class="key">keys</h2>
+          <dl class="keys">
+            <div><dt><kbd>Space</kbd></dt><dd>play / pause</dd></div>
+            <div><dt><kbd>.</kbd></dt><dd>step one frame</dd></div>
+            <div><dt><kbd>R</kbd></dt><dd>scatter</dd></div>
+            <div><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>attract, repel, predator, rock</dd></div>
+            <div><dt><kbd>C</kbd></dt><dd>clear predators and rocks</dd></div>
+            <div><dt><kbd>T</kbd></dt><dd>theme</dd></div>
+          </dl>
+        </section>
+
+        <footer class="credits">
+          <p>
+            After Craig Reynolds, <a href="https://www.red3d.com/cwr/boids/">“Flocks, herds and schools”</a> (SIGGRAPH 1987).
+            The neighbour cap follows Ballerini et al., <a href="https://doi.org/10.1073/pnas.0711437105">PNAS 2008</a>: a starling tracks about seven others, not everyone in range.
+          </p>
+          <p><a href="https://github.com/guilyx/boids">guilyx/boids</a> · MIT</p>
+        </footer>
+      </aside>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

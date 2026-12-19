@@ -1,27 +1,82 @@
 # boids
 
-An extensive collection of Boids algorithm implementations in various programming languages. Boids is a classic algorithm for simulating flocking behavior in a group of entities, such as birds or fish. This repository serves as a reference and learning resource for developers interested in understanding and experimenting with the Boids algorithm.
+Craig Reynolds' flocking model, twice: a fast in-browser version you can play
+with, and a small Python one you can read in an afternoon.
 
-<div align="center">
-    
-<img src="https://github.com/guilyx/boids/assets/43545812/239a9413-70d0-485a-9ba7-36a109d71ef5" alt="Logo" width="400">     
-    
-</div>
+**[Open the simulation →](https://guilyx.github.io/boids/)**
 
-### Features:
-- Multiple Implementations: The repository contains Boids implementations in a wide range of programming languages.
-- Clean and Readable Code: Each implementation follows best practices and coding standards specific to the respective programming language, ensuring readability and maintainability.
-- Contribution Guidelines: Contributors are welcome to add new implementations in additional programming languages or suggest improvements to existing ones. The repository maintains clear guidelines for contributions, ensuring consistency and quality.
+Each boid sees only the neighbours inside its vision radius and steers by three
+rules. Nothing tells the flock where to go.
 
-### Languages:
+| Rule | What the boid does |
+| :--- | :--- |
+| Separation | moves away from neighbours that are too close |
+| Alignment | turns toward the average heading of its neighbours |
+| Cohesion | steers toward the centre of its neighbours |
 
-- [ ]  Python
-- [ ] C++
-- [ ] Go
-- [ ] C
-- [ ] Rust
-- [ ] JavaScript
-- [ ] Ruby
-- [ ] Java
+## Web (`web/`)
 
+TypeScript and a 2D canvas. No framework.
 
+- **Up to 5,000 boids** at 60 fps on a laptop. Neighbours come from a
+  counting-sort spatial hash, rebuilt every frame with no allocation. A step
+  for 5,000 boids takes about 3 ms in Node.
+- **A neighbour cap.** Each boid listens to at most 20 neighbours, scanned
+  from a rotating start so no side of the flock is favoured. Real starlings
+  track about seven (Ballerini et al., PNAS 2008). The cap also keeps dense
+  clumps from making a step quadratic.
+- **Live controls** for the three rule weights, speed, agility, vision radius,
+  personal space, jitter, boid size and count.
+- **Pointer tools:** hold to attract or repel; tap to drop or remove predators
+  (boids flee them) and rocks (boids steer round them).
+- **Edges** that wrap like a torus or act as walls. Optional motion trails.
+- **Presets:** murmuration, fish school, swarm. Counts scale with screen area.
+- **A HUD** showing fps, boid count and the order parameter (1 when every boid
+  heads the same way).
+- Fixed 60 Hz steps, so the flock behaves the same at any refresh rate.
+- **Accessibility:** follows `prefers-reduced-motion` (starts paused),
+  keyboard shortcuts, ARIA radio groups, light and dark themes.
+
+```bash
+cd web
+npm install
+npm run dev          # http://localhost:5173
+npm test             # vector maths, spatial hash, the three rules
+npm run build        # dist/, served by GitHub Pages under /boids/
+npm run build:single # dist-single/index.html, one self-contained file
+```
+
+Keys: <kbd>Space</kbd> play/pause · <kbd>.</kbd> step · <kbd>R</kbd> scatter ·
+<kbd>1</kbd>–<kbd>4</kbd> tools · <kbd>C</kbd> clear · <kbd>T</kbd> theme.
+
+## Python (`python/`)
+
+pygame, with an optional Tk panel of sliders. If Tk is missing it runs without
+the panel.
+
+```bash
+cd python
+pip install -r requirements.txt
+python main.py                      # window + slider panel
+python main.py -c ../config.yaml -n 300
+python main.py --headless 200       # no window; prints the flock's order
+pytest -q
+```
+
+Keys: <kbd>Space</kbd> pause · <kbd>R</kbd> scatter · <kbd>Q</kbd> quit.
+
+## Other languages
+
+The plan has always been one readable implementation per language. Python and
+TypeScript are done. C++, Go, Rust, C, Ruby and Java are open: a PR adding one
+should keep to the three rules above, take its parameters from `config.yaml`,
+and come with a test for each rule.
+
+## Credits
+
+Craig Reynolds, [“Flocks, herds and schools: a distributed behavioral
+model”](https://www.red3d.com/cwr/boids/), SIGGRAPH 1987. The neighbour cap
+follows Ballerini et al., [“Interaction ruling animal collective
+behavior…”](https://doi.org/10.1073/pnas.0711437105), PNAS 2008.
+
+MIT © Erwin Lejeune
