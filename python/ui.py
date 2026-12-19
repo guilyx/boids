@@ -1,116 +1,120 @@
-import pygame
-import random
-from pygame.locals import *
-from typing import Tuple, List
-import tkinter as tk
-from tkinter import ttk
+"""pygame window plus an optional Tk slider panel, both driven from one loop."""
+from __future__ import annotations
+
 import math
-from multiprocessing import Process
+from typing import Dict, Optional, Tuple
 
-from boids import Boid
+import pygame
 
-BACKGROUND_COLOR = (255, 255, 255)
-BOID_COLOR = (0, 0, 0)
+from boids import Boid, Flock
+
+# Ink & Iris (guilyx/branding)
+BACKGROUND = (18, 20, 27)
+BOID = (174, 179, 194)
+TEXT = (133, 139, 156)
+
+SLIDER_BOUNDS: Dict[str, Tuple[float, float]] = {
+    "max_speed": (0.5, 8),
+    "separation_radius": (3, 100),
+    "alignment_radius": (3, 200),
+    "cohesion_radius": (3, 200),
+    "separation_force": (0, 1.2),
+    "alignment_force": (0, 0.3),
+    "cohesion_force": (0, 0.3),
+}
 
 
-class Sliders:
-    def __init__(self, frame: ttk.Frame, config: dict):
-        self.sliders = []
-        self.frame = frame
-        row = 0
-        for k, _ in config.items():
-            if (k == "width" or k == "height" or k == "num_boids"):
-                continue
-            bounds = self.__get_param_bounds(k)
-            self.sliders.append(Slider(config, self.frame, k, row, bounds[0], bounds[1]))
-            row += 1
-    
-    def __get_param_bounds(self, key: str) -> Tuple[float, float]:
-        if key == "max_speed":
-            return (0.2, 3)
-        elif key == "separation_radius":
-            return (3, 100)
-        elif key == "alignment_radius":
-            return (3, 200)
-        elif key == "cohesion_radius":
-            return (3, 200)
-        elif key == "separation_force":
-            return (0, 1.2)
-        elif key == "alignment_force":
-            return (0.002, 0.05)
-        elif key == "cohesion_force":
-            return (0.005, 0.08)
-        else:
-            raise AttributeError(f"[CRITICAL] Key {key} not supported to find slider bounds!")
+class ControlPanel:
+    """Tk sliders. Pumped with update() from the pygame loop instead of running
+    its own mainloop in another process (which Tk does not support)."""
 
-class Slider:
-    def __init__(self, config: dict, frame: ttk.Frame, key: str, row: int, min: float, max: float):
-        self.config = config
-        self.key = key
-        self.label = ttk.Label(frame, text="{:s} : {:.4f}".format(key, 0.0))
-        self.label.grid(column=0, row=row, padx=5, pady=5)
-        self.slider = ttk.Scale(frame, from_=min, to=max, value=config[key], command=self.__update_parameter)
-        self.slider.grid(column=1, row=row, padx=5, pady=5)
+    def __init__(self, config: Dict[str, float]):
+        import tkinter as tk
+        from tkinter import ttk
 
-    def __update_parameter(self, value):
-        self.config.update({self.key: float(value)})
-        self.label.config(text="{:s} : {:.4f}".format(self.key, float(value)))
+        self.window = tk.Tk()
+        self.window.title("Boids controls")
+        frame = ttk.Frame(self.window, padding=16)
+        frame.pack()
+        for row, (key, (lo, hi)) in enumerate(SLIDER_BOUNDS.items()):
+            label = ttk.Label(frame, text=f"{key}: {config[key]:.3f}", width=26)
+            label.grid(column=0, row=row, padx=4, pady=4, sticky="w")
+
+            def on_change(value: str, key=key, label=label) -> None:
+                config[key] = float(value)
+                label.config(text=f"{key}: {float(value):.3f}")
+
+            ttk.Scale(frame, from_=lo, to=hi, value=config[key], length=220,
+                      command=on_change).grid(column=1, row=row, padx=4, pady=4)
+        self.alive = True
+        self.window.protocol("WM_DELETE_WINDOW", self.close)
+
+    def pump(self) -> None:
+        if self.alive:
+            self.window.update()
+
+    def close(self) -> None:
+        if self.alive:
+            self.alive = False
+            self.window.destroy()
+
+
+def open_panel(config: Dict[str, float]) -> Optional[ControlPanel]:
+    try:
+        return ControlPanel(config)
+    except Exception as exc:  # no tkinter, or no display for it
+        print(f"Control panel unavailable ({exc}); keyboard controls still work.")
+        return None
+
 
 class GraphicInterface:
-    def __init__(self, config: dict):
-        # Initialize Pygame
+    def __init__(self, config: Dict[str, float], panel: bool = True):
         self.config = config
         pygame.init()
-        self.screen = pygame.display.set_mode((config["width"], config["width"]))
-        pygame.display.set_caption("Boids Simulation")
+        self.screen = pygame.display.set_mode((int(config["width"]), int(config["height"])))
+        pygame.display.set_caption("Boids")
         self.clock = pygame.time.Clock()
+        self.font = pygame.font.SysFont("monospace", 14)
+        self.panel = open_panel(config) if panel else None
+        self.paused = False
 
-        # Game loop
-        self.running = False
-        self.screen.fill(BACKGROUND_COLOR)
-        self.initialize_control_panel()
-    
-    def __del__(self):
-        pygame.quit()
-        self.panel_process.join()
+    def draw_boid(self, boid: Boid) -> None:
+        x, y = boid.position
+        angle = math.atan2(boid.velocity.y, boid.velocity.x)
+        c, s = math.cos(angle), math.sin(angle)
+        points = [(6, 0), (-4, 3.5), (-2, 0), (-4, -3.5)]  # nose first
+        pygame.draw.polygon(self.screen, BOID, [(x + c * px - s * py, y + s * px + c * py) for px, py in points])
 
-    def initialize_control_panel(self):
-        # Create a Tkinter window
-        self.window = tk.Tk()
-        self.window.title("Boids Control Panel")
-
-        # Create a frame to hold the sliders
-        self.frame = ttk.Frame(self.window, padding="20")
-        self.frame.pack()
-        
-        # Create sliders for each parameter
-        self.sliders = Sliders(self.frame, self.config)
-
-        self.panel_process = Process(target=self.window.mainloop)
-
-    def draw_boid(self, boid: Boid):
-        position = (boid.get_position().x, boid.position.y)
-        angle = math.atan2(boid.get_velocity().y, boid.get_velocity().x)
-        rotated_points = []
-        for point in [(0, -5), (3, 1), (0, 5), (-3, 1)]:
-            rotated_x = math.cos(angle) * point[0] - math.sin(angle) * point[1]
-            rotated_y = math.sin(angle) * point[0] + math.cos(angle) * point[1]
-            rotated_points.append((position[0] + rotated_x, position[1] + rotated_y))
-        pygame.draw.polygon(self.screen, BOID_COLOR, rotated_points)
-
-    
-    def start(self, boids: List[Boid]):
-        self.running = True
-        self.panel_process.start()
-        while self.running:
-            self.screen.fill(BACKGROUND_COLOR)
+    def start(self, flock: Flock, max_frames: Optional[int] = None) -> None:
+        frames = 0
+        running = True
+        while running:
             for event in pygame.event.get():
-                if event.type == QUIT:
-                    self.running = False
-            
-            for boid in boids:
-                boid.update(boids)
-                self.draw_boid(boid)
+                if event.type == pygame.QUIT:
+                    running = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key in (pygame.K_ESCAPE, pygame.K_q):
+                        running = False
+                    elif event.key == pygame.K_SPACE:
+                        self.paused = not self.paused
+                    elif event.key == pygame.K_r:
+                        flock.boids = Flock(self.config).boids
+            if not self.paused:
+                flock.step()
 
+            self.screen.fill(BACKGROUND)
+            for boid in flock.boids:
+                self.draw_boid(boid)
+            hud = f"{len(flock.boids)} boids  order {flock.order():.2f}  {self.clock.get_fps():.0f} fps"
+            hud += "   space pause · r scatter · q quit" + ("   [paused]" if self.paused else "")
+            self.screen.blit(self.font.render(hud, True, TEXT), (12, 10))
             pygame.display.flip()
+            if self.panel:
+                self.panel.pump()
             self.clock.tick(60)
+            frames += 1
+            if max_frames is not None and frames >= max_frames:
+                running = False
+        if self.panel:
+            self.panel.close()
+        pygame.quit()

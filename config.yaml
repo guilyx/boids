@@ -1,11 +1,12 @@
+# Starting values for the Python simulation: python python/main.py -c config.yaml
 boids:
   width: 1000
-  height: 1000
-  num_boids: 80
+  height: 800
+  num_boids: 150
   max_speed: 3
   separation_radius: 15
-  alignment_radius: 100
-  cohesion_radius: 100
+  alignment_radius: 60
+  cohesion_radius: 60
   separation_force: 0.8
-  alignment_force: 0.008
-  cohesion_force: 0.01
+  alignment_force: 0.05
+  cohesion_force: 0.03
