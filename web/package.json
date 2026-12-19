@@ -1,12 +1,31 @@
 {
   "name": "boids-web",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "description": "A flock of boids in the browser: spatial hashing, live controls, predators and obstacles.",
+  "keywords": [
+    "boids",
+    "flocking",
+    "simulation",
+    "canvas",
+    "typescript",
+    "spatial-hash",
+    "reynolds"
+  ],
+  "homepage": "https://guilyx.github.io/boids/",
+  "bugs": {
+    "url": "https://github.com/guilyx/boids/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guilyx/boids.git",
+    "directory": "web"
+  },
   "license": "MIT",
+  "author": "Erwin Lejeune <erwin.lejeune15@gmail.com> (https://github.com/guilyx)",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "vite",
@@ -14,10 +33,19 @@
     "build:single": "vite build --mode single",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
     "vite": "^7.3.8",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^3.2.7"

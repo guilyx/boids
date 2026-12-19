@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a control, preset, rule or a new language implementation.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The thing you can't do today, in a sentence or two.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How you'd see it working
+  - type: checkboxes
+    id: lang
+    attributes:
+      label: New language implementation?
+      options:
+        - label: Yes, and it follows the three rules, reads `config.yaml` and has a test per rule
