@@ -25,7 +25,10 @@ describe('SpatialHash', () => {
   });
 
   it('query finds the same neighbours as brute force', () => {
-    const W = 400, H = 300, n = 800, r = 30;
+    const W = 400,
+      H = 300,
+      n = 800,
+      r = 30;
     const { xs, ys } = cloud(n, W, H);
     const h = new SpatialHash();
     h.build(xs, ys, n, W, H, r);

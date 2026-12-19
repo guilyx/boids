@@ -207,9 +207,12 @@ export class Flock {
       const vxi = vx[i];
       const vyi = vy[i];
       let count = 0;
-      let alX = 0, alY = 0; // sum of neighbour velocities
-      let coX = 0, coY = 0; // sum of offsets to neighbours
-      let seX = 0, seY = 0; // sum of inverse-distance pushes
+      let alX = 0,
+        alY = 0; // sum of neighbour velocities
+      let coX = 0,
+        coY = 0; // sum of offsets to neighbours
+      let seX = 0,
+        seY = 0; // sum of inverse-distance pushes
 
       const cx = Math.min(cols - 1, Math.max(0, Math.floor(xi / cellW)));
       const cy = Math.min(rows - 1, Math.max(0, Math.floor(yi / cellH)));
@@ -220,13 +223,16 @@ export class Flock {
       nVisited = 0;
       for (let o = 0; o < 9 && count < MAX_NEIGHBOURS; o++) {
         const ring = o === 0 ? -1 : (o - 1 + rot) % 8;
-        let gx = cx, gy = cy;
+        let gx = cx,
+          gy = cy;
         if (ring >= 0) {
           gx += RING_X[ring];
           gy += RING_Y[ring];
           if (isWrap) {
-            if (gx < 0) gx += cols; else if (gx >= cols) gx -= cols;
-            if (gy < 0) gy += rows; else if (gy >= rows) gy -= rows;
+            if (gx < 0) gx += cols;
+            else if (gx >= cols) gx -= cols;
+            if (gy < 0) gy += rows;
+            else if (gy >= rows) gy -= rows;
           } else if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) {
             continue;
           }
@@ -246,8 +252,10 @@ export class Flock {
           let dx = px[j] - xi;
           let dy = py[j] - yi;
           if (isWrap) {
-            if (dx > halfW) dx -= W; else if (dx < -halfW) dx += W;
-            if (dy > halfH) dy -= H; else if (dy < -halfH) dy += H;
+            if (dx > halfW) dx -= W;
+            else if (dx < -halfW) dx += W;
+            if (dy > halfH) dy -= H;
+            else if (dy < -halfH) dy += H;
           }
           const d2 = dx * dx + dy * dy;
           if (d2 >= perc2) continue;
@@ -367,10 +375,20 @@ export class Flock {
         x = wrap(x, W);
         y = wrap(y, H);
       } else {
-        if (x < 0) { x = -x; vx[i] = Math.abs(nvx); }
-        else if (x >= W) { x = 2 * W - x - 0.01; vx[i] = -Math.abs(nvx); }
-        if (y < 0) { y = -y; vy[i] = Math.abs(nvy); }
-        else if (y >= H) { y = 2 * H - y - 0.01; vy[i] = -Math.abs(nvy); }
+        if (x < 0) {
+          x = -x;
+          vx[i] = Math.abs(nvx);
+        } else if (x >= W) {
+          x = 2 * W - x - 0.01;
+          vx[i] = -Math.abs(nvx);
+        }
+        if (y < 0) {
+          y = -y;
+          vy[i] = Math.abs(nvy);
+        } else if (y >= H) {
+          y = 2 * H - y - 0.01;
+          vy[i] = -Math.abs(nvy);
+        }
         x = Math.min(W - 0.01, Math.max(0, x));
         y = Math.min(H - 0.01, Math.max(0, y));
       }
@@ -400,7 +418,9 @@ export class Flock {
     const { tmp, px, py, width: W, height: H } = this;
     const speed = p.maxSpeed * 0.85;
     for (const pr of this.predators) {
-      let sx = 0, sy = 0, seen = 0;
+      let sx = 0,
+        sy = 0,
+        seen = 0;
       this.hash.query(pr.x, pr.y, PREDATOR_SIGHT, isWrap, (j) => {
         const dx = isWrap ? wrapDelta(pr.x, px[j], W) : px[j] - pr.x;
         const dy = isWrap ? wrapDelta(pr.y, py[j], H) : py[j] - pr.y;
@@ -444,7 +464,12 @@ export class Flock {
 
   addPredator(x: number, y: number): void {
     const a = this.rand() * Math.PI * 2;
-    this.predators.push({ x, y, vx: Math.cos(a) * this.params.maxSpeed, vy: Math.sin(a) * this.params.maxSpeed });
+    this.predators.push({
+      x,
+      y,
+      vx: Math.cos(a) * this.params.maxSpeed,
+      vy: Math.sin(a) * this.params.maxSpeed,
+    });
   }
 
   addObstacle(x: number, y: number, r = 34): void {
@@ -468,7 +493,9 @@ export class Flock {
 
   /** Mean speed and the polarisation order parameter (1 = all heading the same way). */
   stats(): { speed: number; order: number } {
-    let sx = 0, sy = 0, ss = 0;
+    let sx = 0,
+      sy = 0,
+      ss = 0;
     const out = v2();
     for (let i = 0; i < this.n; i++) {
       const s = Math.hypot(this.vx[i], this.vy[i]);

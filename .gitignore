@@ -1,9 +1,18 @@
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.venv/
-venv/
+# Node
 node_modules/
 web/dist/
 web/dist-single/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Misc
 .DS_Store
+.env*

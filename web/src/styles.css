@@ -269,7 +269,9 @@ canvas {
   cursor: pointer;
   font-size: 13px;
   font-weight: 500;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 .btn:hover {
   background: var(--color-accent-soft);
@@ -371,7 +373,9 @@ h3 {
   border: 1px solid var(--color-line);
   background: var(--color-bg-raised);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .preset:hover {
   border-color: var(--color-muted);
@@ -475,7 +479,9 @@ input[type='range'] {
 input[type='range']::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 2px;
-  background: linear-gradient(var(--color-muted), var(--color-muted)) 0 / var(--pct) 100% no-repeat, var(--color-line);
+  background:
+    linear-gradient(var(--color-muted), var(--color-muted)) 0 / var(--pct) 100% no-repeat,
+    var(--color-line);
 }
 input[type='range']::-moz-range-track {
   height: 3px;

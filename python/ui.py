@@ -1,8 +1,8 @@
 """pygame window plus an optional Tk slider panel, both driven from one loop."""
+
 from __future__ import annotations
 
 import math
-from typing import Dict, Optional, Tuple
 
 import pygame
 
@@ -13,7 +13,7 @@ BACKGROUND = (18, 20, 27)
 BOID = (174, 179, 194)
 TEXT = (133, 139, 156)
 
-SLIDER_BOUNDS: Dict[str, Tuple[float, float]] = {
+SLIDER_BOUNDS: dict[str, tuple[float, float]] = {
     "max_speed": (0.5, 8),
     "separation_radius": (3, 100),
     "alignment_radius": (3, 200),
@@ -28,7 +28,7 @@ class ControlPanel:
     """Tk sliders. Pumped with update() from the pygame loop instead of running
     its own mainloop in another process (which Tk does not support)."""
 
-    def __init__(self, config: Dict[str, float]):
+    def __init__(self, config: dict[str, float]):
         import tkinter as tk
         from tkinter import ttk
 
@@ -44,8 +44,9 @@ class ControlPanel:
                 config[key] = float(value)
                 label.config(text=f"{key}: {float(value):.3f}")
 
-            ttk.Scale(frame, from_=lo, to=hi, value=config[key], length=220,
-                      command=on_change).grid(column=1, row=row, padx=4, pady=4)
+            ttk.Scale(
+                frame, from_=lo, to=hi, value=config[key], length=220, command=on_change
+            ).grid(column=1, row=row, padx=4, pady=4)
         self.alive = True
         self.window.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -59,7 +60,7 @@ class ControlPanel:
             self.window.destroy()
 
 
-def open_panel(config: Dict[str, float]) -> Optional[ControlPanel]:
+def open_panel(config: dict[str, float]) -> ControlPanel | None:
     try:
         return ControlPanel(config)
     except Exception as exc:  # no tkinter, or no display for it
@@ -68,7 +69,7 @@ def open_panel(config: Dict[str, float]) -> Optional[ControlPanel]:
 
 
 class GraphicInterface:
-    def __init__(self, config: Dict[str, float], panel: bool = True):
+    def __init__(self, config: dict[str, float], panel: bool = True):
         self.config = config
         pygame.init()
         self.screen = pygame.display.set_mode((int(config["width"]), int(config["height"])))
@@ -83,9 +84,11 @@ class GraphicInterface:
         angle = math.atan2(boid.velocity.y, boid.velocity.x)
         c, s = math.cos(angle), math.sin(angle)
         points = [(6, 0), (-4, 3.5), (-2, 0), (-4, -3.5)]  # nose first
-        pygame.draw.polygon(self.screen, BOID, [(x + c * px - s * py, y + s * px + c * py) for px, py in points])
+        pygame.draw.polygon(
+            self.screen, BOID, [(x + c * px - s * py, y + s * px + c * py) for px, py in points]
+        )
 
-    def start(self, flock: Flock, max_frames: Optional[int] = None) -> None:
+    def start(self, flock: Flock, max_frames: int | None = None) -> None:
         frames = 0
         running = True
         while running:
@@ -105,7 +108,8 @@ class GraphicInterface:
             self.screen.fill(BACKGROUND)
             for boid in flock.boids:
                 self.draw_boid(boid)
-            hud = f"{len(flock.boids)} boids  order {flock.order():.2f}  {self.clock.get_fps():.0f} fps"
+            fps = self.clock.get_fps()
+            hud = f"{len(flock.boids)} boids  order {flock.order():.2f}  {fps:.0f} fps"
             hud += "   space pause · r scatter · q quit" + ("   [paused]" if self.paused else "")
             self.screen.blit(self.font.render(hud, True, TEXT), (12, 10))
             pygame.display.flip()

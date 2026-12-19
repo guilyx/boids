@@ -1,4 +1,5 @@
 """Run the pygame boids simulation."""
+
 import argparse
 import os
 import sys
@@ -22,11 +23,17 @@ def main(argv=None) -> int:
         prog="boids",
         description="Simulate a flock with Craig Reynolds' boids rules.",
     )
-    parser.add_argument("-c", "--config", default="", help="YAML file with a `boids:` section (see config.yaml)")
+    parser.add_argument(
+        "-c", "--config", default="", help="YAML file with a `boids:` section (see config.yaml)"
+    )
     parser.add_argument("-n", "--num-boids", type=int, help="override num_boids")
     parser.add_argument("--no-panel", action="store_true", help="don't open the Tk slider panel")
-    parser.add_argument("--headless", type=int, metavar="STEPS",
-                        help="run STEPS steps without a window and print the flock's order")
+    parser.add_argument(
+        "--headless",
+        type=int,
+        metavar="STEPS",
+        help="run STEPS steps without a window and print the flock's order",
+    )
     args = parser.parse_args(argv)
 
     config = load_config(args.config)

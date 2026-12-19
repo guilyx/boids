@@ -51,16 +51,33 @@ const ruleSliders: SliderDef[] = [
   { key: 'cohesion', label: 'Weight', min: 0, max: 4, step: 0.05 },
 ];
 const flockSliders: SliderDef[] = [
-  { key: 'count', label: 'Boids', min: 50, max: 5000, step: 50, fmt: (v) => v.toLocaleString('en') },
+  {
+    key: 'count',
+    label: 'Boids',
+    min: 50,
+    max: 5000,
+    step: 50,
+    fmt: (v) => v.toLocaleString('en'),
+  },
   { key: 'maxSpeed', label: 'Top speed', min: 30, max: 400, step: 5, fmt: (v) => `${v} px/s` },
   { key: 'maxForce', label: 'Agility', min: 40, max: 1000, step: 10, fmt: (v) => `${v} px/s²` },
   { key: 'perception', label: 'Vision radius', min: 12, max: 140, step: 1, fmt: (v) => `${v} px` },
-  { key: 'separationRadius', label: 'Personal space', min: 4, max: 60, step: 1, fmt: (v) => `${v} px` },
+  {
+    key: 'separationRadius',
+    label: 'Personal space',
+    min: 4,
+    max: 60,
+    step: 1,
+    fmt: (v) => `${v} px`,
+  },
   { key: 'wander', label: 'Jitter', min: 0, max: 1, step: 0.01 },
   { key: 'size', label: 'Boid size', min: 3, max: 16, step: 0.5, fmt: (v) => `${v} px` },
 ];
 
-const inputs = new Map<keyof Params, { input: HTMLInputElement; out: HTMLOutputElement; def: SliderDef }>();
+const inputs = new Map<
+  keyof Params,
+  { input: HTMLInputElement; out: HTMLOutputElement; def: SliderDef }
+>();
 
 function makeSlider(def: SliderDef, labelPrefix = ''): HTMLElement {
   const id = `s-${def.key}`;
@@ -72,7 +89,13 @@ function makeSlider(def: SliderDef, labelPrefix = ''): HTMLElement {
   const out = document.createElement('output');
   out.htmlFor.add(id);
   const input = document.createElement('input');
-  Object.assign(input, { type: 'range', id, min: String(def.min), max: String(def.max), step: String(def.step) });
+  Object.assign(input, {
+    type: 'range',
+    id,
+    min: String(def.min),
+    max: String(def.max),
+    step: String(def.step),
+  });
   // "Weight" alone is ambiguous out of context; name rule sliders in full.
   if (labelPrefix) input.setAttribute('aria-label', `${labelPrefix} ${def.label.toLowerCase()}`);
   input.addEventListener('input', () => {
@@ -99,7 +122,11 @@ function syncSlider(key: keyof Params): void {
   s.input.style.setProperty('--pct', `${Math.max(0, Math.min(100, pct))}%`);
 }
 
-const ruleNames: Record<string, string> = { separation: 'Separation', alignment: 'Alignment', cohesion: 'Cohesion' };
+const ruleNames: Record<string, string> = {
+  separation: 'Separation',
+  alignment: 'Alignment',
+  cohesion: 'Cohesion',
+};
 for (const def of ruleSliders) {
   $(`[data-slider="${def.key}"]`).append(makeSlider(def, ruleNames[def.key]));
 }
@@ -121,7 +148,8 @@ function syncAll(): void {
 function markCustom(): void {
   if (activePreset === null) return;
   activePreset = null;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.preset')) b.setAttribute('aria-pressed', 'false');
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.preset'))
+    b.setAttribute('aria-pressed', 'false');
 }
 
 // ---------- presets ----------
@@ -147,9 +175,14 @@ function applyPreset(p: Preset): void {
   flock.reset();
   for (let i = 0; i < (p.obstacles ?? 0); i++) {
     const t = (i + 1) / ((p.obstacles ?? 0) + 1);
-    flock.addObstacle(flock.width * t, flock.height * (0.35 + 0.3 * ((i % 2) as number)), Math.min(flock.width, flock.height) * 0.06 + 14);
+    flock.addObstacle(
+      flock.width * t,
+      flock.height * (0.35 + 0.3 * ((i % 2) as number)),
+      Math.min(flock.width, flock.height) * 0.06 + 14,
+    );
   }
-  for (let i = 0; i < (p.predators ?? 0); i++) flock.addPredator(flock.width * 0.15, flock.height * 0.5);
+  for (let i = 0; i < (p.predators ?? 0); i++)
+    flock.addPredator(flock.width * 0.15, flock.height * 0.5);
   trails = !!p.trails;
   activePreset = p.id;
   syncAll();
@@ -177,7 +210,11 @@ $('#add-predator').addEventListener('click', () => {
   render();
 });
 $('#add-rock').addEventListener('click', () => {
-  flock.addObstacle(flock.width * (0.15 + 0.7 * Math.random()), flock.height * (0.15 + 0.7 * Math.random()), 24 + Math.random() * 24);
+  flock.addObstacle(
+    flock.width * (0.15 + 0.7 * Math.random()),
+    flock.height * (0.15 + 0.7 * Math.random()),
+    24 + Math.random() * 24,
+  );
   updateWorldCount();
   render();
 });
@@ -193,7 +230,8 @@ function clearWorld(): void {
 function updateWorldCount(): void {
   const p = flock.predators.length;
   const o = flock.obstacles.length;
-  $('#world-count').textContent = `${p} predator${p === 1 ? '' : 's'} · ${o} rock${o === 1 ? '' : 's'}`;
+  $('#world-count').textContent =
+    `${p} predator${p === 1 ? '' : 's'} · ${o} rock${o === 1 ? '' : 's'}`;
 }
 
 // ---------- toolbar ----------
@@ -293,7 +331,8 @@ canvas.addEventListener('pointercancel', release);
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const target = e.target as HTMLElement;
-  const typing = target instanceof HTMLInputElement && target.type !== 'checkbox' && target.type !== 'range';
+  const typing =
+    target instanceof HTMLInputElement && target.type !== 'checkbox' && target.type !== 'range';
   if (typing) return;
   const onControl = target instanceof HTMLButtonElement || target instanceof HTMLInputElement;
   switch (e.key) {

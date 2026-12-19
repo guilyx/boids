@@ -16,7 +16,14 @@ export class SpatialHash {
   items = new Int32Array(0);
   private cellOf = new Int32Array(0);
 
-  build(xs: Float32Array, ys: Float32Array, n: number, width: number, height: number, cellSize: number): void {
+  build(
+    xs: Float32Array,
+    ys: Float32Array,
+    n: number,
+    width: number,
+    height: number,
+    cellSize: number,
+  ): void {
     this.cellSize = Math.max(1, cellSize);
     // floor, not ceil: a narrow last column would let a neighbour across the
     // wrap seam sit two cells away and be missed by a 3x3 search.

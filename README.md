@@ -3,6 +3,16 @@
 Craig Reynolds' flocking model, twice: a fast in-browser version you can play
 with, and a small Python one you can read in an afternoon.
 
+[![ci](https://github.com/guilyx/boids/actions/workflows/ci.yml/badge.svg)](https://github.com/guilyx/boids/actions/workflows/ci.yml)
+[![pages](https://github.com/guilyx/boids/actions/workflows/pages.yml/badge.svg)](https://github.com/guilyx/boids/actions/workflows/pages.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-8b95f0?style=flat)](LICENSE)
+[![live demo](https://img.shields.io/badge/demo-guilyx.github.io%2Fboids-8b95f0?style=flat)](https://guilyx.github.io/boids/)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshot-light.png">
+  <img alt="A murmuration of about 2,000 boids on a dark canvas, with the presets and rule sliders in a side panel" src="docs/screenshot.png">
+</picture>
+
 **[Open the simulation →](https://guilyx.github.io/boids/)**
 
 Each boid sees only the neighbours inside its vision radius and steers by three
@@ -14,9 +24,7 @@ rules. Nothing tells the flock where to go.
 | Alignment | turns toward the average heading of its neighbours |
 | Cohesion | steers toward the centre of its neighbours |
 
-## Web (`web/`)
-
-TypeScript and a 2D canvas. No framework.
+## Features
 
 - **Up to 5,000 boids** at 60 fps on a laptop. Neighbours come from a
   counting-sort spatial hash, rebuilt every frame with no allocation. A step
@@ -37,22 +45,25 @@ TypeScript and a 2D canvas. No framework.
 - **Accessibility:** follows `prefers-reduced-motion` (starts paused),
   keyboard shortcuts, ARIA radio groups, light and dark themes.
 
-```bash
-cd web
-npm install
-npm run dev          # http://localhost:5173
-npm test             # vector maths, spatial hash, the three rules
-npm run build        # dist/, served by GitHub Pages under /boids/
-npm run build:single # dist-single/index.html, one self-contained file
-```
-
 Keys: <kbd>Space</kbd> play/pause · <kbd>.</kbd> step · <kbd>R</kbd> scatter ·
 <kbd>1</kbd>–<kbd>4</kbd> tools · <kbd>C</kbd> clear · <kbd>T</kbd> theme.
 
-## Python (`python/`)
+## Quick start
 
-pygame, with an optional Tk panel of sliders. If Tk is missing it runs without
-the panel.
+### Web
+
+Needs Node 22 (`.nvmrc`).
+
+```bash
+cd web
+npm ci
+npm run dev          # http://localhost:5173
+```
+
+### Python
+
+Needs Python 3.10+. pygame, with an optional Tk panel of sliders; if Tk is
+missing it runs without the panel.
 
 ```bash
 cd python
@@ -60,17 +71,69 @@ pip install -r requirements.txt
 python main.py                      # window + slider panel
 python main.py -c ../config.yaml -n 300
 python main.py --headless 200       # no window; prints the flock's order
-pytest -q
 ```
 
 Keys: <kbd>Space</kbd> pause · <kbd>R</kbd> scatter · <kbd>Q</kbd> quit.
+
+## Scripts
+
+Run from `web/`.
+
+| Script | What it does |
+| :--- | :--- |
+| `npm run dev` | Vite dev server with hot reload |
+| `npm run build` | Typecheck, then build `dist/` for GitHub Pages under `/boids/` |
+| `npm run build:single` | Build `dist-single/index.html`, one self-contained file |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest: vector maths, spatial hash, the three rules |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier, write |
+| `npm run format:check` | Prettier, check only |
+| `npm run check` | typecheck + lint + format check + tests (what CI runs) |
+
+Python, from `python/`: `pytest -q`, `ruff check .`, `ruff format .`.
+
+## Project structure
+
+```
+boids/
+├── config.yaml        shared parameters (used by the Python version)
+├── web/               TypeScript + canvas simulation
+│   ├── src/
+│   │   ├── vec.ts     2D vector maths
+│   │   ├── hash.ts    counting-sort spatial hash
+│   │   ├── flock.ts   the three rules, predators, rocks, edges
+│   │   ├── presets.ts murmuration, fish school, swarm
+│   │   ├── render.ts  canvas drawing
+│   │   └── main.ts    UI, controls, HUD
+│   └── tests/         Vitest suites
+├── python/            pygame implementation + pytest suite
+└── docs/              README screenshots
+```
+
+## Deployment
+
+Every push to `master` that touches `web/` builds the site and deploys it to
+GitHub Pages through `.github/workflows/pages.yml`. The repository's Pages
+source must be set to **GitHub Actions** (Settings → Pages).
 
 ## Other languages
 
 The plan has always been one readable implementation per language. Python and
 TypeScript are done. C++, Go, Rust, C, Ruby and Java are open: a PR adding one
 should keep to the three rules above, take its parameters from `config.yaml`,
-and come with a test for each rule.
+and come with a test for each rule. See [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language).
+
+## Contributing
+
+Issues and PRs are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup,
+checks and commit style, and the [code of conduct](CODE_OF_CONDUCT.md).
+Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Security
+
+Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## Credits
 
@@ -79,4 +142,6 @@ model”](https://www.red3d.com/cwr/boids/), SIGGRAPH 1987. The neighbour cap
 follows Ballerini et al., [“Interaction ruling animal collective
 behavior…”](https://doi.org/10.1073/pnas.0711437105), PNAS 2008.
 
-MIT © Erwin Lejeune
+## License
+
+[MIT](LICENSE) © 2023-2026 Erwin Lejeune
