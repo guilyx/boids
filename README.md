@@ -24,6 +24,12 @@ rules. Nothing tells the flock where to go.
 | Alignment | turns toward the average heading of its neighbours |
 | Cohesion | steers toward the centre of its neighbours |
 
+## Learn from this project
+
+Emergent behaviour from three local rules, made fast with a counting-sort
+spatial hash. [docs/LEARNING.md](docs/LEARNING.md) has flashcards, the
+matching LeetCode-style problems and exercises.
+
 ## Features
 
 - **Up to 5,000 boids** at 60 fps on a laptop. Neighbours come from a
