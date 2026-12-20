@@ -197,7 +197,6 @@ export class Flock {
     const { cellW, cellH } = this.hash;
     const smallGrid = cols < 3 || rows < 3;
     const visited = this.visited;
-    let nVisited = 0;
     const halfW = W / 2;
     const halfH = H / 2;
 
@@ -220,7 +219,7 @@ export class Flock {
       // Own cell first, then the 8 around it starting from a rotating offset,
       // so the neighbour cap never favours one side of the flock.
       const rot = i % 8;
-      nVisited = 0;
+      let nVisited = 0;
       for (let o = 0; o < 9 && count < MAX_NEIGHBOURS; o++) {
         const ring = o === 0 ? -1 : (o - 1 + rot) % 8;
         let gx = cx,

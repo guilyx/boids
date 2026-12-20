@@ -1,2 +1,2 @@
-pygame>=2.5
+pygame>=2.6.1
 PyYAML>=6.0.5
